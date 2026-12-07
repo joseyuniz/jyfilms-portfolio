@@ -1,69 +1,141 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useEffect, useState } from "react";
+import { Navbar } from "@/components/Navbar";
+import { HeroSection } from "@/components/HeroSection";
+import { WorkBentoSection } from "@/components/WorkBentoSection";
+import { ToolsMarqueeSection } from "@/components/ToolsMarqueeSection";
+import { ServicesSection } from "@/components/ServicesSection";
+import { FilmstripMarquee } from "@/components/FilmstripMarquee";
+import { AboutSection } from "@/components/AboutSection";
+import { ContactFooter } from "@/components/ContactFooter";
+import { ActiveVideoPayload, VideoModal } from "@/components/VideoModal";
+import { ArchiveDrawer } from "@/components/ArchiveDrawer";
+import {
+  FilmstripItem,
+  ProjectItem,
+  SHOWREEL_MEDIA,
+} from "@/data/projects";
+import { Locale } from "@/data/translations";
+
+export default function HomePage() {
+  const [locale, setLocale] = useState<Locale>("es");
+  const [activeVideo, setActiveVideo] = useState<ActiveVideoPayload | null>(
+    null
+  );
+  const [archiveOpen, setArchiveOpen] = useState(false);
+
+  // Supports ?lang=en or ?lang=es in URL (also handy when capturing the showreel!) + localStorage
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paramLang = params.get("lang");
+    if (paramLang === "en" || paramLang === "es") {
+      setLocale(paramLang);
+      document.documentElement.lang = paramLang;
+      return;
+    }
+    const saved = window.localStorage.getItem("jy-locale");
+    if (saved === "en" || saved === "es") {
+      setLocale(saved);
+      document.documentElement.lang = saved;
+    }
+  }, []);
+
+  const handleToggleLocale = (next: Locale) => {
+    setLocale(next);
+    document.documentElement.lang = next;
+    try {
+      window.localStorage.setItem("jy-locale", next);
+    } catch {
+      // ignore storage restrictions
+    }
+  };
+
+  const handleOpenShowreel = () => {
+    setActiveVideo({
+      title: SHOWREEL_MEDIA.title,
+      client: SHOWREEL_MEDIA.client,
+      year: SHOWREEL_MEDIA.year,
+      role:
+        locale === "es"
+          ? "Dirección · Edición · Color · Motion & VFX · IA & Web"
+          : "Direction · Editing · Color · Motion & VFX · AI & Web",
+      videoSrc: SHOWREEL_MEDIA.fullVideo,
+      youtubeUrl: SHOWREEL_MEDIA.youtubeUrl,
+      aspect: "16/9",
+      isShowreel: true,
+    });
+  };
+
+  const handleSelectProject = (project: ProjectItem) => {
+    setActiveVideo({
+      title: project.title,
+      client: project.client,
+      year: project.year,
+      role: project.roles[locale],
+      summary: project.summary[locale],
+      videoSrc: project.modalVideo ?? project.previewVideo ?? "",
+      youtubeUrl: project.youtubeUrl,
+      aspect: project.aspect,
+      isFullLocal: Boolean(project.modalVideo),
+    });
+  };
+
+  const handleSelectFilmstrip = (item: FilmstripItem) => {
+    setActiveVideo({
+      title: item.label,
+      client: item.client,
+      year: "2026",
+      role: item.tag,
+      videoSrc: item.modalSrc ?? item.src,
+      aspect: item.aspect,
+      isFullLocal: Boolean(item.modalSrc),
+    });
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-[#050505] text-white relative">
+      {/* Subtle Noir Film Grain & Vignette (matches Showreel visual identity) */}
+      <div className="film-grain" aria-hidden />
+      <div className="vignette-overlay" aria-hidden />
+
+      <Navbar locale={locale} onToggleLocale={handleToggleLocale} />
+
+      <main>
+        <HeroSection locale={locale} onOpenShowreel={handleOpenShowreel} />
+
+        <WorkBentoSection
+          locale={locale}
+          onSelectProject={handleSelectProject}
+          onOpenArchive={() => setArchiveOpen(true)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+
+        <ToolsMarqueeSection locale={locale} />
+
+        <ServicesSection locale={locale} />
+
+        <FilmstripMarquee
+          locale={locale}
+          onSelectItem={handleSelectFilmstrip}
+        />
+
+        <AboutSection locale={locale} />
       </main>
+
+      <ContactFooter locale={locale} />
+
+      <VideoModal
+        video={activeVideo}
+        locale={locale}
+        onClose={() => setActiveVideo(null)}
+      />
+
+      <ArchiveDrawer
+        open={archiveOpen}
+        locale={locale}
+        onClose={() => setArchiveOpen(false)}
+        onSelectProject={handleSelectProject}
+      />
     </div>
   );
 }
